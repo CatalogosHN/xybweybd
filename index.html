@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruleta Justa</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #172033;
+      --muted: #667085;
+      --primary: #0078ff;
+      --primary-dark: #005fd1;
+      --danger: #ef4444;
+      --border: #dbe3ef;
+      --shadow: 0 14px 35px rgba(20, 33, 61, .12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      background: radial-gradient(circle at top, #ffffff 0, var(--bg) 48%, #eaf1fb 100%);
+      color: var(--text);
+      padding: 18px;
+    }
+
+    .app {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(26px, 4vw, 42px);
+      line-height: 1.05;
+      letter-spacing: -.04em;
+    }
+
+    .subtitle {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .wheelWrap {
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding: 16px 0 8px;
+    }
+
+    canvas {
+      width: min(92vw, 560px);
+      height: min(92vw, 560px);
+      max-width: 100%;
+      border-radius: 50%;
+      filter: drop-shadow(0 18px 20px rgba(15, 23, 42, .16));
+    }
+
+    .pointer {
+      position: absolute;
+      top: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 22px solid transparent;
+      border-right: 22px solid transparent;
+      border-top: 42px solid #111827;
+      filter: drop-shadow(0 5px 5px rgba(0,0,0,.25));
+      z-index: 3;
+    }
+
+    .centerBtn {
+      position: absolute;
+      width: 114px;
+      height: 114px;
+      border-radius: 999px;
+      border: 8px solid #ffffff;
+      background: linear-gradient(135deg, var(--primary), #32b5ff);
+      color: white;
+      font-weight: 900;
+      letter-spacing: .03em;
+      cursor: pointer;
+      box-shadow: 0 14px 28px rgba(0, 120, 255, .35);
+      transition: transform .15s ease, opacity .15s ease;
+      z-index: 2;
+    }
+
+    .centerBtn:hover { transform: scale(1.04); }
+    .centerBtn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+    .result {
+      min-height: 86px;
+      margin-top: 12px;
+      border-radius: 18px;
+      border: 2px dashed var(--border);
+      background: #f8fbff;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 14px;
+    }
+
+    .result .label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 5px;
+    }
+
+    .result .winner {
+      font-size: clamp(22px, 4vw, 34px);
+      font-weight: 900;
+      color: var(--primary);
+      overflow-wrap: anywhere;
+    }
+
+    .formRow {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    input, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 16px;
+      outline: none;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 118px;
+      resize: vertical;
+      font-family: inherit;
+      line-height: 1.35;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(0, 120, 255, .12);
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      color: #ffffff;
+      background: var(--primary);
+      transition: transform .12s ease, background .12s ease, opacity .12s ease;
+      white-space: nowrap;
+    }
+
+    button:hover { background: var(--primary-dark); transform: translateY(-1px); }
+    button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+    .btnSoft {
+      background: #eef5ff;
+      color: var(--primary);
+      border: 1px solid #cce2ff;
+    }
+
+    .btnSoft:hover { background: #dcecff; }
+
+    .btnDanger {
+      background: #fff1f1;
+      color: var(--danger);
+      border: 1px solid #ffcaca;
+    }
+
+    .btnDanger:hover { background: #ffe2e2; }
+
+    .smallNote {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+      margin: 8px 0 0;
+    }
+
+    .topLine {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-top: 16px;
+      margin-bottom: 8px;
+    }
+
+    .counter {
+      background: #eef5ff;
+      color: var(--primary);
+      font-weight: 900;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .list {
+      max-height: 430px;
+      overflow: auto;
+      display: grid;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 10px 10px 10px 13px;
+      background: #fbfdff;
+    }
+
+    .itemText {
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .deleteItem {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 12px;
+      background: #fff1f1;
+      color: var(--danger);
+      border: 1px solid #ffd0d0;
+      font-size: 18px;
+    }
+
+    .empty {
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      background: #fbfdff;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 860px) {
+      body { padding: 10px; }
+      .app { grid-template-columns: 1fr; }
+      .card { border-radius: 18px; padding: 14px; }
+      .formRow { flex-direction: column; }
+      button { width: 100%; }
+      .centerBtn { width: 96px; height: 96px; font-size: 14px; border-width: 7px; }
+      .pointer { border-left-width: 18px; border-right-width: 18px; border-top-width: 34px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="card">
+      <h1>Ruleta Justa</h1>
+      <p class="subtitle">
+        Agrega todas las opciones que quieras. Cada opción tiene exactamente la misma probabilidad.
+        Si repites una opción, cuenta como otra oportunidad separada.
+      </p>
+
+      <div class="wheelWrap">
+        <div class="pointer" aria-hidden="true"></div>
+        <canvas id="wheel" width="900" height="900"></canvas>
+        <button id="spinBtn" class="centerBtn" type="button">GIRAR</button>
+      </div>
+
+      <div class="result" id="resultBox">
+        <div>
+          <div class="label">Resultado</div>
+          <div class="winner" id="winnerText">Agrega opciones y gira</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card">
+      <h2 style="margin:0 0 8px;">Opciones</h2>
+      <p class="subtitle">Puedes agregar una por una o pegar muchas, una por línea.</p>
+
+      <div class="formRow">
+        <input id="optionInput" type="text" placeholder="Ejemplo: Premio 1, Cliente, Producto..." autocomplete="off" />
+        <button id="addBtn" type="button">Agregar</button>
+      </div>
+
+      <textarea id="bulkInput" placeholder="Pega varias opciones aquí, una por línea:\nOpción 1\nOpción 2\nOpción 3"></textarea>
+      <div class="actions">
+        <button id="addBulkBtn" class="btnSoft" type="button">Agregar lista</button>
+        <button id="clearBtn" class="btnDanger" type="button">Borrar todo</button>
+      </div>
+
+      <p class="smallNote">
+        Guardado automático en este navegador. No necesita internet ni servidor.
+      </p>
+
+      <div class="topLine">
+        <strong>Lista actual</strong>
+        <span class="counter" id="counter">0 opciones</span>
+      </div>
+      <div id="optionList" class="list"></div>
+    </aside>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+    const optionInput = document.getElementById('optionInput');
+    const bulkInput = document.getElementById('bulkInput');
+    const addBtn = document.getElementById('addBtn');
+    const addBulkBtn = document.getElementById('addBulkBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const spinBtn = document.getElementById('spinBtn');
+    const optionList = document.getElementById('optionList');
+    const counter = document.getElementById('counter');
+    const winnerText = document.getElementById('winnerText');
+
+    const STORAGE_KEY = 'ruleta_justa_opciones_v1';
+    let options = loadOptions();
+    let rotation = 0;
+    let spinning = false;
+
+    function loadOptions() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        return Array.isArray(saved) ? saved.filter(x => typeof x === 'string' && x.trim()) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveOptions() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(options));
+    }
+
+    function normalizeAngle(angle) {
+      const full = Math.PI * 2;
+      return ((angle % full) + full) % full;
+    }
+
+    // Aleatorio justo: evita sesgo de módulo usando crypto.getRandomValues.
+    function fairRandomInt(maxExclusive) {
+      if (maxExclusive <= 0) return 0;
+      const range = 0x100000000;
+      const limit = range - (range % maxExclusive);
+      const array = new Uint32Array(1);
+      let value;
+      do {
+        crypto.getRandomValues(array);
+        value = array[0];
+      } while (value >= limit);
+      return value % maxExclusive;
+    }
+
+    function segmentColor(i, total) {
+      const hue = Math.round((360 / Math.max(total, 1)) * i);
+      return `hsl(${hue}, 82%, 58%)`;
+    }
+
+    function drawWheel() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const radius = Math.min(w, h) * 0.46;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      if (options.length === 0) {
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#eef5ff';
+        ctx.fill();
+        ctx.lineWidth = 18;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.fillStyle = '#667085';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold 38px Arial';
+        ctx.fillText('Agrega opciones', 0, -12);
+        ctx.font = '24px Arial';
+        ctx.fillText('para girar la ruleta', 0, 28);
+        ctx.restore();
+        return;
+      }
+
+      const total = options.length;
+      const arc = (Math.PI * 2) / total;
+      const base = -Math.PI / 2 + rotation;
+
+      for (let i = 0; i < total; i++) {
+        const start = base + i * arc;
+        const end = start + arc;
+
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius, start, end);
+        ctx.closePath();
+        ctx.fillStyle = segmentColor(i, total);
+        ctx.fill();
+        ctx.lineWidth = total > 80 ? 0.7 : 2;
+        ctx.strokeStyle = 'rgba(255,255,255,.9)';
+        ctx.stroke();
+
+        if (total <= 80) {
+          ctx.save();
+          ctx.rotate(start + arc / 2);
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = 'rgba(0,0,0,.28)';
+          ctx.shadowBlur = 3;
+          const fontSize = Math.max(11, Math.min(22, 330 / total));
+          ctx.font = `900 ${fontSize}px Arial`;
+          const text = shorten(options[i], total <= 20 ? 24 : 13);
+          ctx.fillText(text, radius - 20, 0);
+          ctx.restore();
+        }
+      }
+
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.lineWidth = 16;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function shorten(text, max) {
+      return text.length > max ? text.slice(0, max - 1) + '…' : text;
+    }
+
+    function renderList() {
+      counter.textContent = `${options.length} ${options.length === 1 ? 'opción' : 'opciones'}`;
+      spinBtn.disabled = spinning || options.length === 0;
+
+      if (options.length === 0) {
+        optionList.innerHTML = '<div class="empty">Todavía no hay opciones.</div>';
+        return;
+      }
+
+      optionList.innerHTML = options.map((text, index) => `
+        <div class="item">
+          <div class="itemText">${escapeHtml(text)}</div>
+          <button class="deleteItem" type="button" title="Eliminar" onclick="deleteOption(${index})">×</button>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function addOption() {
+      const value = optionInput.value.trim();
+      if (!value) return;
+      options.push(value);
+      optionInput.value = '';
+      saveOptions();
+      renderList();
+      drawWheel();
+      optionInput.focus();
+    }
+
+    function addBulkOptions() {
+      const lines = bulkInput.value
+        .split(/\r?\n/)
+        .map(x => x.trim())
+        .filter(Boolean);
+
+      if (!lines.length) return;
+      options.push(...lines);
+      bulkInput.value = '';
+      saveOptions();
+      renderList();
+      drawWheel();
+    }
+
+    window.deleteOption = function(index) {
+      if (spinning) return;
+      options.splice(index, 1);
+      saveOptions();
+      renderList();
+      drawWheel();
+      if (options.length === 0) winnerText.textContent = 'Agrega opciones y gira';
+    };
+
+    function clearAll() {
+      if (spinning) return;
+      if (!confirm('¿Seguro que quieres borrar todas las opciones?')) return;
+      options = [];
+      saveOptions();
+      winnerText.textContent = 'Agrega opciones y gira';
+      renderList();
+      drawWheel();
+    }
+
+    function spinWheel() {
+      if (spinning || options.length === 0) return;
+      spinning = true;
+      spinBtn.disabled = true;
+      addBtn.disabled = true;
+      addBulkBtn.disabled = true;
+      clearBtn.disabled = true;
+      winnerText.textContent = 'Girando...';
+
+      const total = options.length;
+      const winnerIndex = fairRandomInt(total);
+      const arc = (Math.PI * 2) / total;
+      const full = Math.PI * 2;
+      const desiredMod = normalizeAngle(-(winnerIndex + 0.5) * arc);
+      const currentMod = normalizeAngle(rotation);
+      let delta = desiredMod - currentMod;
+      if (delta < 0) delta += full;
+
+      const extraSpins = 7 + fairRandomInt(5);
+      const startRotation = rotation;
+      const totalRotation = extraSpins * full + delta;
+      const duration = 4300 + fairRandomInt(1200);
+      const startTime = performance.now();
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function animate(now) {
+        const progress = Math.min((now - startTime) / duration, 1);
+        rotation = startRotation + totalRotation * easeOutCubic(progress);
+        drawWheel();
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+          return;
+        }
+
+        rotation = startRotation + totalRotation;
+        drawWheel();
+        winnerText.textContent = options[winnerIndex];
+        spinning = false;
+        addBtn.disabled = false;
+        addBulkBtn.disabled = false;
+        clearBtn.disabled = false;
+        renderList();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    addBtn.addEventListener('click', addOption);
+    addBulkBtn.addEventListener('click', addBulkOptions);
+    clearBtn.addEventListener('click', clearAll);
+    spinBtn.addEventListener('click', spinWheel);
+    optionInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addOption();
+    });
+
+    renderList();
+    drawWheel();
+  </script>
+</body>
+</html>
